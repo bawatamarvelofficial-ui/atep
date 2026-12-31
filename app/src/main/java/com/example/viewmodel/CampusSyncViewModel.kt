@@ -31,22 +31,69 @@ class CampusSyncViewModel(application: Application) : AndroidViewModel(applicati
         private set
     var isSupabaseLoading by mutableStateOf(false)
         private set
+    var currentSupabaseRole by mutableStateOf<String?>(null)
+        private set
 
     fun testLoginAndLoadRooms(email: String, password: String) {
         viewModelScope.launch {
             isSupabaseLoading = true
             supabaseStatus = "Menghubungkan..."
             try {
-                val profile = supabaseRepo.signIn(email, password)
+                val profile = supabaseRepo.signIn(email.trim(), password)
+                currentSupabaseRole = profile.role
                 supabaseRooms = supabaseRepo.fetchRooms()
                 supabaseStatus = "Login sukses (${profile.role}), ${supabaseRooms.size} ruang terbaca."
             } catch (e: Exception) {
-                supabaseStatus = "Gagal: ${e.message ?: "cek koneksi / kredensial"}"
+                supabaseStatus = friendlyError(e)
             } finally {
                 isSupabaseLoading = false
             }
         }
     }
+    private fun friendlyError(e: Exception): String {
+        val raw = e.message.orEmpty()
+        return when {
+            raw.contains("invalid_credentials", ignoreCase = true) ||
+                    raw.contains("Invalid login credentials", ignoreCase = true) ->
+                "Email atau kata sandi tidak cocok."
+            raw.contains("Unable to resolve host", ignoreCase = true) ||
+                    raw.contains("ConnectException", ignoreCase = true) ||
+                    raw.contains("timeout", ignoreCase = true) ->
+                "Koneksi internet bermasalah. Coba lagi."
+            raw.contains("row-level security", ignoreCase = true) ||
+                    raw.contains("permission denied", ignoreCase = true) ->
+                "Akun ini tidak memiliki izin untuk aksi tersebut."
+            else -> "Permintaan gagal. Periksa koneksi atau coba ulang."
+        }
+    }
+
+    fun refreshRooms() {
+        viewModelScope.launch {
+            isSupabaseLoading = true
+            try {
+                supabaseRooms = supabaseRepo.fetchRooms()
+                supabaseStatus = "${supabaseRooms.size} ruang diperbarui."
+            } catch (e: Exception) {
+                android.util.Log.e("Supabase", "Aksi ruang gagal", e)
+                supabaseStatus = friendlyError(e)
+            } finally {
+                isSupabaseLoading = false
+            }
+        }
+    }
+
+    fun signOutSupabase() {
+        viewModelScope.launch {
+            try {
+                supabaseRepo.signOut()
+            } finally {
+                currentSupabaseRole = null
+                supabaseRooms = emptyList()
+                supabaseStatus = "Berhasil keluar."
+            }
+        }
+    }
+
 
     fun onCheckInRoom(roomId: String, durationMinutes: Int = 60, note: String? = null) {
         viewModelScope.launch {

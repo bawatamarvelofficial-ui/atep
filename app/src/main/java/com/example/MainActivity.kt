@@ -21,12 +21,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleNotificationIntent(intent)
         enableEdgeToEdge()
+        val useSupabaseTestPanel = false
         setContent {
-            if (true) {
+            if ( useSupabaseTestPanel ) {
                 SupabaseTestPanel(viewModel = campusSyncViewModel)
             } else {
                 CampusSyncTheme {
                     CampusSyncApp(
+                        vm = campusSyncViewModel,
                         pendingNotificationRoom = pendingNotificationRoom.value,
                         onConsumeNotificationRoute = { pendingNotificationRoom.value = null }
                     )
