@@ -14,9 +14,74 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.data.CampusyncRepository
+import com.example.data.RoomRow
+
 
 class CampusSyncViewModel(application: Application) : AndroidViewModel(application) {
     private val dataService: DataService = CampusDataService(application.applicationContext)
+    private val supabaseRepo = CampusyncRepository()
+
+    var supabaseRooms by mutableStateOf<List<RoomRow>>(emptyList())
+        private set
+    var supabaseStatus by mutableStateOf("Belum terhubung ke Supabase")
+        private set
+    var isSupabaseLoading by mutableStateOf(false)
+        private set
+
+    fun testLoginAndLoadRooms(email: String, password: String) {
+        viewModelScope.launch {
+            isSupabaseLoading = true
+            supabaseStatus = "Menghubungkan..."
+            try {
+                val profile = supabaseRepo.signIn(email, password)
+                supabaseRooms = supabaseRepo.fetchRooms()
+                supabaseStatus = "Login sukses (${profile.role}), ${supabaseRooms.size} ruang terbaca."
+            } catch (e: Exception) {
+                supabaseStatus = "Gagal: ${e.message ?: "cek koneksi / kredensial"}"
+            } finally {
+                isSupabaseLoading = false
+            }
+        }
+    }
+
+    fun onCheckInRoom(roomId: String, durationMinutes: Int = 60, note: String? = null) {
+        viewModelScope.launch {
+            try {
+                supabaseRepo.checkInRoom(roomId, durationMinutes, note)
+                supabaseRooms = supabaseRepo.fetchRooms()
+                supabaseStatus = "Check-In tersimpan di Supabase."
+            } catch (e: Exception) {
+                supabaseStatus = "Check-In gagal: ${e.message}"
+            }
+        }
+    }
+
+    fun onEndRoomSession(roomId: String) {
+        viewModelScope.launch {
+            try {
+                supabaseRepo.endRoomSession(roomId)
+                supabaseRooms = supabaseRepo.fetchRooms()
+                supabaseStatus = "Sesi ruang diakhiri."
+            } catch (e: Exception) {
+                supabaseStatus = "Gagal mengakhiri sesi: ${e.message}"
+            }
+        }
+    }
+
+    fun onSubmitRoomReport(roomId: String, message: String) {
+        viewModelScope.launch {
+            try {
+                supabaseRepo.submitRoomReport(roomId, message)
+                supabaseStatus = "Laporan terkirim ke Admin."
+            } catch (e: Exception) {
+                supabaseStatus = "Gagal kirim laporan: ${e.message}"
+            }
+        }
+    }
     private val notificationService = CampusNotificationService(application.applicationContext)
 
     private val _uiState = MutableStateFlow(

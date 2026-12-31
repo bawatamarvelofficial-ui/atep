@@ -1,11 +1,16 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
+import java.util.Properties
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
+  // ... biarkan plugin bawaan di atas tetap ada
+
+  id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
+// sesuaikan dengan versi kotlin di gradle/libs.versions.toml
 }
 
 android {
@@ -18,8 +23,13 @@ android {
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
-
+    val localProps = Properties().apply {
+      val f = rootProject.file("local.properties")
+      if (f.exists()) f.inputStream().use(::load)
+    }
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    buildConfigField("String", "SUPABASE_URL", "\"${localProps.getProperty("SUPABASE_URL", "")}\"")
+    buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${localProps.getProperty("SUPABASE_PUBLISHABLE_KEY", "")}\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -37,6 +47,11 @@ android {
       storePassword = "android"
       keyAlias = "androiddebugkey"
       keyPassword = "android"
+      // ... biarkan namespace, compileSdk, defaultConfig, buildTypes, signingConfigs tetap utuh
+      buildFeatures {
+        compose = true
+        buildConfig = true
+      }
     }
   }
 
@@ -141,4 +156,8 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
+  implementation(platform("io.github.jan-tennert.supabase:bom:3.9.0"))
+  implementation("io.github.jan-tennert.supabase:postgrest-kt")
+  implementation("io.github.jan-tennert.supabase:auth-kt")
+  implementation("io.ktor:ktor-client-android:3.1.3")
 }

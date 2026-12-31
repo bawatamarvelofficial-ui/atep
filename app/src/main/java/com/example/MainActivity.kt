@@ -5,24 +5,32 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.mutableStateOf
 import com.example.data.CampusNotificationService
 import com.example.ui.CampusSyncApp
+import com.example.ui.SupabaseTestPanel
 import com.example.ui.theme.CampusSyncTheme
+import com.example.viewmodel.CampusSyncViewModel
 
 class MainActivity : ComponentActivity() {
     private val pendingNotificationRoom = mutableStateOf<Pair<Long, String?>?>(null)
+    private val campusSyncViewModel: CampusSyncViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleNotificationIntent(intent)
         enableEdgeToEdge()
         setContent {
-            CampusSyncTheme {
-                CampusSyncApp(
-                    pendingNotificationRoom = pendingNotificationRoom.value,
-                    onConsumeNotificationRoute = { pendingNotificationRoom.value = null }
-                )
+            if (true) {
+                SupabaseTestPanel(viewModel = campusSyncViewModel)
+            } else {
+                CampusSyncTheme {
+                    CampusSyncApp(
+                        pendingNotificationRoom = pendingNotificationRoom.value,
+                        onConsumeNotificationRoute = { pendingNotificationRoom.value = null }
+                    )
+                }
             }
         }
     }
